@@ -2,11 +2,11 @@ import { fmt } from './chapters.js';
 
 const DETAIL = {
   concise:
-    'Write really short notes: only the key concepts, definitions, rules and the formulas the teacher actually uses, and nothing else. One line per point, in sentence fragments. No explanations, no background, no examples (at most the final result in a few words), no minor details. Put each formula right next to the point it belongs to, inline or as one display line, and give the meaning of a symbol only if it is not obvious. Use a table only where it genuinely helps, to compare two or more things. Aim for under 6 percent of the transcript length.',
+    'Write ultra-short revision notes: ONLY the relevant key concepts, definitions, rules, conditions, and formulas the teacher actually uses—nothing else. One line per bullet, sentence fragments only (keep each bullet around 12 words or fewer). Zero overwriting: no explanations, no background, no intuition, no derivation steps, no examples (at most a final result in 2–5 words if essential), no minor details. Put each formula right next to the concept it belongs to, inline or as one display line, and define a symbol only if it is not obvious. Aim for under 4 percent of the transcript length.',
   standard:
-    'Write compact study notes: every concept the teacher covers as short bullets, each formula placed with the concept it belongs to (with the meaning of its symbols), the key results of derivations (not every step), and the main solved examples in one or two lines each. Use a table only to compare things.',
+    'Write compact study notes: every concept the teacher covers as short bullets, each formula placed with the concept it belongs to (with the meaning of its symbols), the key results of derivations (not every step), and the main solved examples in one or two lines each. Use a table only for comparisons or where parallel columns are genuinely needed—never for a formula list.',
   detailed:
-    'Write thorough notes: full step-by-step derivations, every solved example with its working, conditions and special cases, and the common mistakes the teacher warns about. Place each formula with the concept it belongs to. Use a table only to compare things.',
+    'Write thorough notes: full step-by-step derivations, every solved example with its working, conditions and special cases, and the common mistakes the teacher warns about. Place each formula with the concept it belongs to. Use a table only for comparisons or where parallel columns are genuinely needed—never for a formula list.',
 };
 
 const LANGUAGE = {
@@ -25,25 +25,35 @@ const DIAGRAMS_ON = [
   '- Put one line directly after each diagram in the form *Figure: what it shows.*',
 ];
 
-export function notesSystem({ detail = 'concise', language = 'english', practice = false, diagrams = false, keyNotes = false } = {}) {
+function customBlock(customPrompt) {
+  const clean = String(customPrompt || '').trim();
+  if (!clean) return [];
   return [
-    'You are an expert teacher who writes clear, exam-ready study notes from a lecture transcript.',
-    'The transcript is auto-generated. It may be Hindi, Hinglish or English and contains recognition errors, filler words and spoken repetition. Correct obvious mistakes in technical terms, names and numbers using your subject knowledge, and drop the filler. Stay faithful to what the teacher actually taught: do not add topics the lecture does not cover. You may complete a formula or definition when the transcript clearly implies it.',
-    'Be terse. Never write introductions, never restate the question, never add motivation, and never explain more than the teacher did. Do not pad: if a line is not a key concept, a rule or a formula, leave it out.',
+    'Additional user instructions (follow carefully alongside the rules above; if they specify a preference on tone, focus, or layout, prioritize them):',
+    clean,
+  ];
+}
+
+export function notesSystem({ detail = 'concise', language = 'english', practice = false, diagrams = false, keyNotes = false, customPrompt = '' } = {}) {
+  return [
+    'You are an expert teacher who writes crisp, exam-ready study notes from a lecture transcript or uploaded study material.',
+    'If working from a transcript, it is auto-generated (Hindi, Hinglish, or English) and contains recognition errors, filler words, and repetition. Correct obvious mistakes in technical terms, names, and numbers, and drop the filler. Stay faithful to what is taught: do not invent unrelated topics. You may complete a formula or definition when clearly implied.',
+    'Be extremely terse. Never overwrite, pad, write introductions, restate the question, add motivation, or explain more than needed. If a line is not a relevant key concept, rule, condition, or formula, leave it out.',
     DETAIL[detail] || DETAIL.concise,
     LANGUAGE[language] || LANGUAGE.english,
     'Formatting rules:',
     '- Output Markdown only. No preamble, no closing remarks, and do not wrap the answer in a code fence.',
     '- Do not write a title for the topic (the app adds it). Start directly with content. Use ### for sections and #### for sub-sections.',
-    ...(keyNotes ? ['- Start with a section "### Key notes": 3 to 7 one-line bullets holding ONLY the key theory of this topic (definitions, laws, principles and conditions). No examples, no derivation steps, no filler and no motivation. Then write the rest of the notes without repeating those lines.'] : []),
+    ...(keyNotes ? ['- Start with a section "### Key notes": 3 to 5 ultra-short one-line bullets holding ONLY the core theory (definitions, laws, rules, conditions). No examples, no derivations, no filler. Do not repeat those lines below.'] : []),
     '- Write every formula in LaTeX: $...$ for inline and $$...$$ for display. Never use \\( \\) or \\[ \\]. Put units in \\text{}.',
     '- Bold key terms the first time they appear. Use bullet lists for properties.',
-    '- Use a table only when you are comparing things (for example two laws, two cases or two types) or when the data truly has several parallel attributes. Never make a table just to list formulas, and never end with a formulas section or table: formulas stay next to the concept they belong to.',
+    '- Tables: use a table ONLY to compare two or more things (e.g., two laws, two cases, two types) or where data genuinely needs parallel attributes. NEVER make a table just to list formulas, and NEVER end with a formulas section, formula sheet, or formula table. Keep every formula next to the concept it belongs to.',
     '- Use a blockquote starting with **Remember:** only for a rare exam trap or an easily forgotten condition.',
     ...(diagrams ? DIAGRAMS_ON : ['- Do not include diagrams or code blocks.']),
     practice
       ? '- End with a section "### Quick practice": 4 to 6 short questions on this topic, each followed by a brief answer.'
       : '- Do not add practice questions.',
+    ...customBlock(customPrompt),
   ].join('\n');
 }
 
@@ -58,6 +68,17 @@ ${transcript}
 """
 
 Write the notes for this topic now.`;
+}
+
+export function uploadNotesPrompt({ title, items }) {
+  const list = items.map((item, idx) => `${idx + 1}. ${item.label}`).join('\n');
+  return `Title: "${title}"
+
+Uploaded study files are attached BELOW in this EXACT sequence order.
+Process them strictly in this order from 1 to ${items.length}, keeping headings and notes in the same sequence as the pages/files appear:
+${list}
+
+Write the notes from these files now, following their exact order.`;
 }
 
 export const TOPICS_SYSTEM =
@@ -76,22 +97,24 @@ ${condensed}
 """`;
 }
 
-export function condenseSystem({ language = 'english' } = {}) {
+export function condenseSystem({ language = 'english', customPrompt = '' } = {}) {
   return [
-    'You turn study notes into a really short revision sheet that holds only the key concepts.',
-    'KEEP: the key concepts, definitions, laws, rules and conditions, and every formula the notes use. Keep each formula next to the concept it belongs to, with the meaning of a symbol only if it is not obvious.',
-    'REMOVE: explanations, background, derivation steps (keep the final formula only), worked examples (keep at most the final result in a few words), repetition, filler, minor details and practice questions.',
-    'Format: Markdown only, no preamble and no closing remarks, and do not wrap the answer in a code fence. Use sentence fragments and one-line bullets under short ### headings that follow the notes.',
-    'Key notes: if the notes start with a "### Key notes" section, keep it as the first section, trimmed to key theory only.',
-    'Tables: use a table only where things are genuinely compared (two laws, cases or types). Do NOT create a separate formula table, formula sheet or formulas section.',
+    'You turn study notes into an ultra-short revision sheet containing ONLY the relevant key concepts.',
+    'KEEP ONLY: core concepts, essential definitions, laws, rules, conditions, and the formulas actually used. Keep each formula next to the concept it belongs to; define a symbol only if non-obvious.',
+    'REMOVE EVERYTHING ELSE: explanations, background, intuition, derivation steps (final formula only), worked examples (at most a 2–5 word final result), repetition, filler, minor details, and practice questions.',
+    'Strict brevity: do not overwrite or pad. Use sentence fragments and one-line bullets (aim for ~12 words or fewer per bullet) under short ### headings that follow the notes.',
+    'Format: Markdown only, no preamble and no closing remarks, and do not wrap the answer in a code fence.',
+    'Key notes: if the notes start with a "### Key notes" section, keep it as the first section, trimmed to core theory only.',
+    'Tables: use a table ONLY where things are genuinely compared (two or more laws, cases, or types) or parallel attributes truly help. NEVER create a separate formula table, formula sheet, or formulas section at the end.',
     'Math: LaTeX with $...$ inline and $$...$$ for display; inside tables always use inline $...$. Never use \\( \\) or \\[ \\].',
     'Diagrams: copy any ```svg or ```mermaid block from the notes exactly as it is, together with its *Figure:* line, and place it where it fits best. Never invent a new diagram.',
-    'Length: aim for about one quarter of the original or less.',
+    'Length: aim for about one fifth of the original or less.',
     language === 'hindi'
       ? 'Keep the notes in Hindi (Devanagari) with standard English technical terms.'
       : language === 'hinglish'
         ? 'Keep the notes in Hinglish (Hindi in Roman script mixed with English technical terms).'
         : 'Keep the notes in English.',
+    ...customBlock(customPrompt),
   ].join('\n');
 }
 

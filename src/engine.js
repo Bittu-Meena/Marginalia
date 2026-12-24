@@ -5,7 +5,7 @@ import { parseChapters } from './chapters.js';
 import { extractVideoId, loadVideo, setManualTranscript } from './youtube.js';
 import { parseTranscriptText, sliceTranscript, condenseTranscript } from './captions.js';
 import { generate, listModels } from './gemini.js';
-import { notesSystem, notesPrompt, condenseSystem, condensePrompt, TOPICS_SYSTEM, topicsPrompt } from './prompts.js';
+import { notesSystem, notesPrompt, uploadNotesPrompt, condenseSystem, condensePrompt, TOPICS_SYSTEM, topicsPrompt } from './prompts.js';
 
 export const DEFAULT_MODEL = 'gemini-flash-latest';
 
@@ -120,12 +120,62 @@ const routes = {
     const { text, finishReason } = await generate({
       apiKey,
       model,
-      system: notesSystem({ detail: o.detail, language: o.language, practice: Boolean(o.practice), diagrams: Boolean(o.diagrams), keyNotes: Boolean(o.keyNotes) }),
+      system: notesSystem({
+        detail: o.detail,
+        language: o.language,
+        practice: Boolean(o.practice),
+        diagrams: Boolean(o.diagrams),
+        keyNotes: Boolean(o.keyNotes),
+        customPrompt: o.customPrompt || '',
+      }),
       prompt: notesPrompt({ videoTitle: video.title, topic, transcript }),
     });
     let markdown = stripOuterFence(text);
     if (finishReason === 'MAX_TOKENS') {
       markdown += '\n\n> **Note:** these notes were cut off because the topic is very long. Try “Short” detail or Regenerate.';
+    }
+    return { markdown };
+  },
+
+  async '/api/upload-notes'(b) {
+    const { apiKey, model } = auth(b);
+    const items = Array.isArray(b.items) ? b.items : [];
+    if (!items.length) throw bad('Upload at least one image or PDF first.');
+
+    const title = String(b.title || 'Uploaded notes').slice(0, 200);
+    const o = b.options || {};
+    const labels = items.map((it, i) => ({
+      label: `${it.mimeType === 'application/pdf' ? 'PDF' : 'Image'} — ${String(it.name || `Item ${i + 1}`).slice(0, 120)}`,
+    }));
+
+    const parts = [{ text: uploadNotesPrompt({ title, items: labels }) }];
+    items.forEach((it, idx) => {
+      parts.push({ text: `\n--- Item ${idx + 1}: ${labels[idx].label} ---` });
+      parts.push({
+        inlineData: {
+          mimeType: String(it.mimeType || 'image/jpeg'),
+          data: String(it.data || ''),
+        },
+      });
+    });
+
+    const { text, finishReason } = await generate({
+      apiKey,
+      model,
+      system: notesSystem({
+        detail: o.detail,
+        language: o.language,
+        practice: Boolean(o.practice),
+        diagrams: Boolean(o.diagrams),
+        keyNotes: Boolean(o.keyNotes),
+        customPrompt: o.customPrompt || '',
+      }),
+      parts,
+    });
+
+    let markdown = stripOuterFence(text);
+    if (finishReason === 'MAX_TOKENS') {
+      markdown += '\n\n> **Note:** these notes were cut off because the upload is very long. Try “Short” detail or split into smaller batches.';
     }
     return { markdown };
   },
@@ -136,11 +186,12 @@ const routes = {
     if (markdown.trim().length < 20) throw bad('There are no notes to shorten yet.');
     const title = String(b.title || 'Topic').slice(0, 200);
     const language = String(b.options?.language || 'english');
+    const customPrompt = String(b.options?.customPrompt || '');
 
     const { text, finishReason } = await generate({
       apiKey,
       model,
-      system: condenseSystem({ language }),
+      system: condenseSystem({ language, customPrompt }),
       prompt: condensePrompt({ title, markdown }),
     });
     let out = stripOuterFence(text);

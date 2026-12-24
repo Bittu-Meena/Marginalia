@@ -19,10 +19,11 @@ function geminiError(status, data) {
   return err;
 }
 
-export async function generate({ apiKey, model, system, prompt, json = false, maxOutputTokens = 16384 }) {
+export async function generate({ apiKey, model, system, prompt, parts, json = false, maxOutputTokens = 16384 }) {
   const url = `${BASE}/models/${encodeURIComponent(model)}:generateContent`;
+  const userParts = Array.isArray(parts) && parts.length ? parts : [{ text: prompt }];
   const body = {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    contents: [{ role: 'user', parts: userParts }],
     generationConfig: {
       temperature: json ? 0.2 : 0.4,
       maxOutputTokens,

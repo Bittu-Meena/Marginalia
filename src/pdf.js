@@ -18,6 +18,14 @@ const PAGE_H = Math.floor((PAGE_W * MM_H) / MM_W);
 const UNBREAKABLE = 'p, li, tr, blockquote, pre, hr, .katex-display, .diagram, h3, h4, .n-head, .sheet-head';
 const KEEP_WITH_NEXT = 'h3, h4, .n-head, .sheet-head';
 
+const PAPER_BG = {
+  black: '#0a0a0c',
+  cream: '#faf6ee',
+  parchment: '#efe3c8',
+  white: '#ffffff',
+  classic: '#ffffff',
+};
+
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 export async function buildPdfBase64(sheet, onProgress = () => {}) {
@@ -25,9 +33,13 @@ export async function buildPdfBase64(sheet, onProgress = () => {}) {
   const jsPDF = window.jspdf && window.jspdf.jsPDF;
   if (!html2canvas || !jsPDF) throw new Error('The PDF tools did not load. Check your internet connection and reopen the app.');
 
+  const paper = sheet.dataset.paper || 'classic';
+  const bgHex = PAPER_BG[paper] || '#ffffff';
+  const isDarkPaper = paper === 'black';
+
   // Draw a clean copy off-screen so the phone screen does not flicker.
   const host = document.createElement('div');
-  host.style.cssText = `position:fixed;left:-99999px;top:0;width:${PAGE_W}px;pointer-events:none;`;
+  host.style.cssText = `position:fixed;left:0;top:0;width:${PAGE_W}px;margin:0;padding:0;z-index:-99999;pointer-events:none;background:${bgHex};`;
   const clone = sheet.cloneNode(true);
   clone.removeAttribute('hidden');
   clone.classList.add('pdf-mode');
@@ -38,6 +50,24 @@ export async function buildPdfBase64(sheet, onProgress = () => {}) {
 
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    let parchmentDataUrl = '';
+    if (paper === 'parchment') {
+      await new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            c.getContext('2d').drawImage(img, 0, 0);
+            parchmentDataUrl = c.toDataURL('image/jpeg', 0.88);
+          } catch {}
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = 'parchment.jpg';
+      });
+    }
     await nextFrame();
     fitOverflow(clone);
 
@@ -58,7 +88,7 @@ export async function buildPdfBase64(sheet, onProgress = () => {}) {
       const [start, end] = pages[i];
       const canvas = await html2canvas(clone, {
         scale: 1.75,
-        backgroundColor: '#ffffff',
+        backgroundColor: bgHex,
         useCORS: true,
         logging: false,
         x: 0,
@@ -70,9 +100,20 @@ export async function buildPdfBase64(sheet, onProgress = () => {}) {
         scrollY: 0,
       });
       if (i > 0) pdf.addPage();
+      if (isDarkPaper) {
+        pdf.setFillColor(10, 10, 12);
+        pdf.rect(0, 0, 210, 297, 'F');
+      } else if (paper === 'cream') {
+        pdf.setFillColor(250, 246, 238);
+        pdf.rect(0, 0, 210, 297, 'F');
+      } else if (paper === 'parchment') {
+        pdf.setFillColor(239, 227, 200);
+        pdf.rect(0, 0, 210, 297, 'F');
+        if (parchmentDataUrl) pdf.addImage(parchmentDataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      }
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 14, 14, MM_W, ((end - start) * MM_W) / PAGE_W, undefined, 'FAST');
       pdf.setFontSize(9);
-      pdf.setTextColor(130);
+      pdf.setTextColor(isDarkPaper ? 170 : 130);
       pdf.text(`${i + 1} / ${pages.length}`, 105, 290, { align: 'center' });
       canvas.width = 0; // let the phone free this page's memory
       canvas.height = 0;
