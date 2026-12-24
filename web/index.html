@@ -101,7 +101,7 @@
         <div class="style-grid">
           <label>Detail
             <select id="opt-detail">
-              <option value="concise" selected>Short: tables and formulas</option>
+              <option value="concise" selected>Short: key points only</option>
               <option value="standard">Standard notes</option>
               <option value="detailed">Detailed, with derivations</option>
             </select>
@@ -114,6 +114,7 @@
             </select>
           </label>
           <label class="check"><input type="checkbox" id="opt-diagrams" checked> Draw diagrams and flowcharts</label>
+          <label class="check"><input type="checkbox" id="opt-keynotes" checked> Add Key notes (theory only)</label>
           <label class="check"><input type="checkbox" id="opt-practice"> Add practice questions</label>
         </div>
       </details>
@@ -196,6 +197,7 @@
     <p class="hint">Model names change often. “Load” asks Google which ones your key can use.</p>
     <p id="settings-msg" class="msg" role="alert" hidden></p>
 
+    <p class="hint" id="build"></p>
     <div class="stack">
       <button type="submit" class="primary wide" value="save">Save</button>
       <button type="button" id="settings-cancel" class="ghost wide">Cancel</button>

@@ -342,6 +342,13 @@ progress::-moz-progress-bar { background: var(--ink); }
 .md .diagram:not(.mermaid-slot) svg { width: 100%; max-width: 560px; }
 .md .diagram + p { text-align: center; font-size: 0.85em; color: var(--s-ink2); margin: 0.2em 0 1em; break-inside: avoid; }
 
+/* long content must never poke out of the page */
+.sheet { min-width: 0; }
+.md { overflow-wrap: anywhere; }
+.md .tw { margin: 0.9em 0; max-width: 100%; overflow-x: auto; }
+.md .tw table { margin: 0; }
+.pdf-mode .tw { overflow: visible; }
+
 /* PDF export mode (applied briefly while the PDF is drawn): always plain black on white */
 .sheet.pdf-mode {
   --s-bg: #fff; --s-ink: #16161a; --s-ink2: #62636b; --s-line: rgba(0, 0, 0, 0.18); --s-soft: rgba(0, 0, 0, 0.05);
@@ -384,3 +391,5 @@ dialog a { color: var(--ink); text-underline-offset: 3px; }
   .topic, .primary { transition: none; }
   .spin { animation-duration: 2.4s; }
 }
+
+@media print { .md .tw { overflow: visible; } }

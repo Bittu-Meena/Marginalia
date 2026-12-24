@@ -120,7 +120,7 @@ const routes = {
     const { text, finishReason } = await generate({
       apiKey,
       model,
-      system: notesSystem({ detail: o.detail, language: o.language, practice: Boolean(o.practice), diagrams: Boolean(o.diagrams) }),
+      system: notesSystem({ detail: o.detail, language: o.language, practice: Boolean(o.practice), diagrams: Boolean(o.diagrams), keyNotes: Boolean(o.keyNotes) }),
       prompt: notesPrompt({ videoTitle: video.title, topic, transcript }),
     });
     let markdown = stripOuterFence(text);

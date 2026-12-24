@@ -2,11 +2,11 @@ import { fmt } from './chapters.js';
 
 const DETAIL = {
   concise:
-    'Write crisp revision notes that still cover everything the lecture teaches. Use sentence fragments and one-line bullets, with no explanation beyond one short line and no worked-example steps (give only the result). Put parallel information (types, cases, properties, comparisons, units, symbols) in Markdown tables. Finish with "### Formulas": a table with the columns Formula | Symbols | Use or condition that lists EVERY formula from the lecture, one per row. Aim for under 10 percent of the transcript length.',
+    'Write really short notes: only the key concepts, definitions, rules and the formulas the teacher actually uses, and nothing else. One line per point, in sentence fragments. No explanations, no background, no examples (at most the final result in a few words), no minor details. Put each formula right next to the point it belongs to, inline or as one display line, and give the meaning of a symbol only if it is not obvious. Use a table only where it genuinely helps, to compare two or more things. Aim for under 6 percent of the transcript length.',
   standard:
-    'Write compact study notes: every concept the teacher covers as short bullets, formulas with the meaning of each symbol, the key results of derivations (not every step), the main solved examples in one or two lines each, and tables for comparisons. Finish with "### Formulas": a table with the columns Formula | Symbols | Use or condition.',
+    'Write compact study notes: every concept the teacher covers as short bullets, each formula placed with the concept it belongs to (with the meaning of its symbols), the key results of derivations (not every step), and the main solved examples in one or two lines each. Use a table only to compare things.',
   detailed:
-    'Write thorough notes: full step-by-step derivations, every solved example with its working, conditions and special cases, and the common mistakes the teacher warns about. Finish with "### Formulas": a table with the columns Formula | Symbols | Use or condition.',
+    'Write thorough notes: full step-by-step derivations, every solved example with its working, conditions and special cases, and the common mistakes the teacher warns about. Place each formula with the concept it belongs to. Use a table only to compare things.',
 };
 
 const LANGUAGE = {
@@ -25,19 +25,21 @@ const DIAGRAMS_ON = [
   '- Put one line directly after each diagram in the form *Figure: what it shows.*',
 ];
 
-export function notesSystem({ detail = 'concise', language = 'english', practice = false, diagrams = false } = {}) {
+export function notesSystem({ detail = 'concise', language = 'english', practice = false, diagrams = false, keyNotes = false } = {}) {
   return [
     'You are an expert teacher who writes clear, exam-ready study notes from a lecture transcript.',
     'The transcript is auto-generated. It may be Hindi, Hinglish or English and contains recognition errors, filler words and spoken repetition. Correct obvious mistakes in technical terms, names and numbers using your subject knowledge, and drop the filler. Stay faithful to what the teacher actually taught: do not add topics the lecture does not cover. You may complete a formula or definition when the transcript clearly implies it.',
-    'Be terse. Never write introductions, never restate the question, never add motivation, and never explain more than the teacher did.',
+    'Be terse. Never write introductions, never restate the question, never add motivation, and never explain more than the teacher did. Do not pad: if a line is not a key concept, a rule or a formula, leave it out.',
     DETAIL[detail] || DETAIL.concise,
     LANGUAGE[language] || LANGUAGE.english,
     'Formatting rules:',
     '- Output Markdown only. No preamble, no closing remarks, and do not wrap the answer in a code fence.',
     '- Do not write a title for the topic (the app adds it). Start directly with content. Use ### for sections and #### for sub-sections.',
+    ...(keyNotes ? ['- Start with a section "### Key notes": 3 to 7 one-line bullets holding ONLY the key theory of this topic (definitions, laws, principles and conditions). No examples, no derivation steps, no filler and no motivation. Then write the rest of the notes without repeating those lines.'] : []),
     '- Write every formula in LaTeX: $...$ for inline and $$...$$ for display. Never use \\( \\) or \\[ \\]. Put units in \\text{}.',
-    '- Bold key terms the first time they appear. Use bullet lists for properties, and a table when comparing things.',
-    '- Show important formulas and exam points as blockquotes that start with **Key formula:** or **Remember:**.',
+    '- Bold key terms the first time they appear. Use bullet lists for properties.',
+    '- Use a table only when you are comparing things (for example two laws, two cases or two types) or when the data truly has several parallel attributes. Never make a table just to list formulas, and never end with a formulas section or table: formulas stay next to the concept they belong to.',
+    '- Use a blockquote starting with **Remember:** only for a rare exam trap or an easily forgotten condition.',
     ...(diagrams ? DIAGRAMS_ON : ['- Do not include diagrams or code blocks.']),
     practice
       ? '- End with a section "### Quick practice": 4 to 6 short questions on this topic, each followed by a brief answer.'
@@ -76,14 +78,15 @@ ${condensed}
 
 export function condenseSystem({ language = 'english' } = {}) {
   return [
-    'You turn study notes into a very compact revision sheet. Nothing important may be lost, but every word must earn its place.',
-    'KEEP: every formula (with the meaning of its symbols), definition, law, rule, condition, unit, final result and distinct fact.',
-    'REMOVE: explanations, derivation steps (keep the final formula and one line on when it is used), worked-example working (keep one line with the result), repetition, filler and practice questions.',
-    'Format: Markdown only, no preamble and no closing remarks, and do not wrap the answer in a code fence. Use sentence fragments and one-line bullets. Use tables wherever information is parallel: comparisons, types, cases, properties, units, symbols.',
-    'Structure: short ### sections that follow the notes, mostly tables or one-line bullets. End with "### Formula sheet": a table with the columns Formula | Symbols | Use or condition that lists EVERY formula appearing in the notes, one per row. Never leave a formula out.',
+    'You turn study notes into a really short revision sheet that holds only the key concepts.',
+    'KEEP: the key concepts, definitions, laws, rules and conditions, and every formula the notes use. Keep each formula next to the concept it belongs to, with the meaning of a symbol only if it is not obvious.',
+    'REMOVE: explanations, background, derivation steps (keep the final formula only), worked examples (keep at most the final result in a few words), repetition, filler, minor details and practice questions.',
+    'Format: Markdown only, no preamble and no closing remarks, and do not wrap the answer in a code fence. Use sentence fragments and one-line bullets under short ### headings that follow the notes.',
+    'Key notes: if the notes start with a "### Key notes" section, keep it as the first section, trimmed to key theory only.',
+    'Tables: use a table only where things are genuinely compared (two laws, cases or types). Do NOT create a separate formula table, formula sheet or formulas section.',
     'Math: LaTeX with $...$ inline and $$...$$ for display; inside tables always use inline $...$. Never use \\( \\) or \\[ \\].',
     'Diagrams: copy any ```svg or ```mermaid block from the notes exactly as it is, together with its *Figure:* line, and place it where it fits best. Never invent a new diagram.',
-    'Length: about one third of the original or shorter.',
+    'Length: aim for about one quarter of the original or less.',
     language === 'hindi'
       ? 'Keep the notes in Hindi (Devanagari) with standard English technical terms.'
       : language === 'hinglish'

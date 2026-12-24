@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { api } from '../src/engine.js';
 import { planPages } from '../src/paginate.js';
+import { notesSystem } from '../src/prompts.js';
 
 const log = [];
 const reply = (status, body) => ({ ok: status < 300, status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)), json: async () => (typeof body === 'string' ? JSON.parse(body) : body) });
@@ -104,5 +105,9 @@ assert.deepEqual(pages, [[0, 900], [900, 1500]]);
 const tall = planPages([{ top: 100, bottom: 3000 }], 3000, 1000);
 assert.equal(tall[0][1], 1000, 'a block taller than a page is cut at the page edge');
 ok('PDF pages break between blocks, never through a paragraph or formula');
+
+assert.ok(notesSystem({ keyNotes: true }).includes('### Key notes'));
+assert.ok(!notesSystem({ keyNotes: false }).includes('### Key notes'));
+ok('Key notes section is requested only when switched on');
 
 console.log(`\nAll ${n} checks passed.`);

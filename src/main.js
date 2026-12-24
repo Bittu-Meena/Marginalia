@@ -55,6 +55,7 @@ const getOpts = () => ({
   language: $('#opt-language').value,
   practice: $('#opt-practice').checked,
   diagrams: $('#opt-diagrams').checked,
+  keyNotes: $('#opt-keynotes').checked,
 });
 
 function openExternal(url) {
@@ -118,6 +119,7 @@ function renderMd(md) {
 
   let html = window.marked ? marked.parse(s, { gfm: true }) : `<p>${esc(s)}</p>`;
   html = window.DOMPurify ? DOMPurify.sanitize(html) : html;
+  html = html.replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>');
 
   // 3. put diagrams back
   html = html.replace(/(?:<p>\s*)?DIAGRAMTOKEN(\d+)END(?:\s*<\/p>)?/g, (_, i) => {
@@ -500,6 +502,8 @@ function updateStyleSummary() {
 });
 $('#opt-diagrams').checked = store.get('diagrams', '1') === '1';
 $('#opt-diagrams').addEventListener('change', (e) => { store.set('diagrams', e.target.checked ? '1' : '0'); updateStyleSummary(); });
+$('#opt-keynotes').checked = store.get('keynotes', '1') === '1';
+$('#opt-keynotes').addEventListener('change', (e) => store.set('keynotes', e.target.checked ? '1' : '0'));
 $('#opt-practice').checked = store.get('practice') === '1';
 $('#opt-practice').addEventListener('change', (e) => store.set('practice', e.target.checked ? '1' : '0'));
 
@@ -797,6 +801,7 @@ if (Capacitor.isNativePlatform()) {
 }
 
 (function init() {
+  $('#build').textContent = 'App version 3: Key notes section, long formulas fit the page.';
   refreshKeyState();
   setZoom(Number(store.get('zoom', '1')) || 1);
   updateStyleSummary();

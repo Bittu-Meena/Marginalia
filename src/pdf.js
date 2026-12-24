@@ -8,6 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { planPages } from './paginate.js';
+import { fitOverflow } from './fit.js';
 
 const PAGE_W = 740; // width in px of the sheet while it is drawn
 const MM_W = 182; // printable width of an A4 page, in mm
@@ -38,6 +39,7 @@ export async function buildPdfBase64(sheet, onProgress = () => {}) {
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     await nextFrame();
+    fitOverflow(clone);
 
     const box = clone.getBoundingClientRect();
     const blocks = [];
